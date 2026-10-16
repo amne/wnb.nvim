@@ -56,7 +56,7 @@ return {
           config.adapters = {
               type = 'executable',
               command = 'node',
-              args = {"/home/amne/.local/share/nvim/mason/packages/php-debug-adapter/extension/out/phpDebug.js"}
+              args = { vim.fn.stdpath('data') .. '/mason/packages/php-debug-adapter/extension/out/phpDebug.js' },
               -- you probabily want the exepath approach. I just cloned the vs extension and rebuilt it using node 16 while debugging
               -- a DAP issue and left it like this
               -- command = vim.fn.exepath('php-debug-adapter'),
@@ -66,11 +66,10 @@ return {
         end,
       },
 
-      -- You'll need to check that you have the required things installed
-      -- online, please don't ask me how to install them :)
+      -- Install debuggers needed by this configuration.
       ensure_installed = {
-        -- Update this to ensure that you have the debuggers for the langs you want
         'delve',
+        'php-debug-adapter',
       },
     }
 
