@@ -36,6 +36,8 @@ return {
         function(config)
           require('mason-nvim-dap').default_setup(config)
         end,
+        python = function() end, -- configured manually below
+        js = function() end, -- configured manually below
         php = function(config)
           config.configurations = {
             {
@@ -70,6 +72,8 @@ return {
       ensure_installed = {
         'delve',
         'php-debug-adapter',
+        'debugpy',
+        'js-debug-adapter',
       },
     }
 
@@ -118,5 +122,106 @@ return {
 
     -- Install golang specific config
     require('dap-go').setup()
+
+    -- Python (debugpy). Adapter installed by Mason as `debugpy`.
+    dap.adapters.python = {
+      type = 'executable',
+      command = vim.fn.stdpath 'data' .. '/mason/bin/debugpy-adapter',
+    }
+    dap.configurations.python = {
+      {
+        type = 'python',
+        request = 'launch',
+        name = 'Python: Launch current file',
+        program = '${file}',
+        cwd = '${workspaceFolder}',
+        console = 'integratedTerminal',
+      },
+      {
+        type = 'python',
+        request = 'launch',
+        name = 'Python: Launch current file with arguments',
+        program = '${file}',
+        cwd = '${workspaceFolder}',
+        console = 'integratedTerminal',
+        args = function()
+          return vim.split(vim.fn.input 'Args: ', ' ')
+        end,
+      },
+      {
+        type = 'python',
+        request = 'attach',
+        name = 'Python: Attach to process (pick)',
+        processId = require('dap.utils').pick_process,
+        cwd = '${workspaceFolder}',
+      },
+      {
+        type = 'python',
+        request = 'attach',
+        name = 'Python: Attach to host:port (debugpy.listen)',
+        connect = { host = '127.0.0.1', port = 5678 },
+        pathMappings = { { localRoot = '${workspaceFolder}', remoteRoot = '${workspaceFolder}' } },
+      },
+    }
+
+    -- JavaScript / TypeScript (js-debug). Adapter installed by Mason as `js-debug-adapter`.
+    local js_debug = vim.fn.stdpath 'data' .. '/mason/bin/js-debug-adapter'
+    dap.adapters['pwa-node'] = {
+      type = 'server',
+      host = 'localhost',
+      port = '${port}',
+      executable = {
+        command = js_debug,
+        args = { '${port}' },
+      },
+    }
+    local js_configurations = {
+      {
+        type = 'pwa-node',
+        request = 'launch',
+        name = 'Node: Launch current file',
+        program = '${file}',
+        cwd = '${workspaceFolder}',
+        sourceMaps = true,
+        console = 'integratedTerminal',
+      },
+      {
+        type = 'pwa-node',
+        request = 'launch',
+        name = 'Node: Launch current file with arguments',
+        program = '${file}',
+        cwd = '${workspaceFolder}',
+        sourceMaps = true,
+        console = 'integratedTerminal',
+        args = function()
+          return vim.split(vim.fn.input 'Args: ', ' ')
+        end,
+      },
+      {
+        type = 'pwa-node',
+        request = 'attach',
+        name = 'Node: Attach to process (pick)',
+        processId = require('dap.utils').pick_process,
+        cwd = '${workspaceFolder}',
+        sourceMaps = true,
+        skipFiles = { '<node_internals>/**' },
+      },
+      {
+        type = 'pwa-node',
+        request = 'attach',
+        name = 'Node: Attach to port 9229 (--inspect)',
+        address = '127.0.0.1',
+        port = 9229,
+        cwd = '${workspaceFolder}',
+        sourceMaps = true,
+        restart = true,
+        skipFiles = { '<node_internals>/**' },
+      },
+    }
+    for _, ft in ipairs { 'javascript', 'javascriptreact', 'typescript', 'typescriptreact' } do
+      dap.configurations[ft] = js_configurations
+    end
+
+
   end,
 }
